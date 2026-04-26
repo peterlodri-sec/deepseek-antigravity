@@ -1,0 +1,34 @@
+// mcp_config.jsonc — MCP config for Antigravity with DeepSeek
+// Location: C:\Users\YOUR_USERNAME\.gemini\antigravity\mcp_config.json
+//
+// NOTE: DeepSeek is added here as an MCP tool (not a model).
+// It will NOT appear in the model dropdown — that list is fixed by Google.
+// For a cheaper, direct approach with zero Gemini token overhead,
+// use the ds script instead (see README).
+
+{
+  "mcpServers": {
+    "deepseek": {
+      "$typeName": "exa.cascade_plugins_pb.CascadePluginCommandTemplate",
+      "command": "npx",
+      "args": [
+        "-y",
+        "deepseek-mcp-server@0.3.1"
+      ],
+      "env": {
+        "DEEPSEEK_API_KEY": "YOUR_DEEPSEEK_API_KEY"
+      }
+    },
+    "your-other-mcp-server": {
+      "$typeName": "exa.cascade_plugins_pb.CascadePluginCommandTemplate",
+      "command": "npx",
+      "args": [
+        "-y",
+        "your-mcp-package@latest"
+      ],
+      "env": {
+        "YOUR_ENV_VAR": "your-value"
+      }
+    }
+  }
+}
