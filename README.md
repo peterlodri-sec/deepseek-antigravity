@@ -2,7 +2,10 @@
 
 > **The problem nobody talked about:** Adding DeepSeek via MCP in Antigravity charges you **twice** — once for DeepSeek, once for Gemini orchestrating the call. This repo documents the better way.
 
+> **Original Prototype:** This Zig 0.16 rewrite replaces the original PS1 prototype by [Tayzeus/deepseek-antigravity](https://github.com/Tayzeus/deepseek-antigravity). It provides a zero-dependency, cross-platform CLI for the Antigravity ecosystem.
+
 ---
+
 
 ## Table of Contents
 

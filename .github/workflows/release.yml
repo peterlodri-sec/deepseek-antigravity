@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build_release:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-linux
+            artifact_name: deepseek-linux-amd64
+          - os: ubuntu-latest
+            target: aarch64-linux
+            artifact_name: deepseek-linux-arm64
+          - os: macos-latest
+            target: x86_64-macos
+            artifact_name: deepseek-macos-amd64
+          - os: macos-latest
+            target: aarch64-macos
+            artifact_name: deepseek-macos-arm64
+          - os: ubuntu-latest
+            target: x86_64-windows
+            artifact_name: deepseek-windows-amd64.exe
+
+    runs-on: ${{ matrix.os }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v1
+        with:
+          version: master
+          
+      - name: Build Target
+        working-directory: ./cli
+        run: zig build -Doptimize=ReleaseFast -Dtarget=${{ matrix.target }}
+        
+      - name: Rename Artifact
+        run: |
+          mkdir -p dist
+          if [[ "${{ matrix.target }}" == *"windows"* ]]; then
+            cp cli/zig-out/bin/deepseek.exe dist/${{ matrix.artifact_name }}
+          else
+            cp cli/zig-out/bin/deepseek dist/${{ matrix.artifact_name }}
+          fi
+          
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist/${{ matrix.artifact_name }}
+
+  publish_release:
+    needs: build_release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Download Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
