@@ -30,5 +30,5 @@ pub const ErrorDetail = struct {
 };
 
 pub const ErrorPayload = struct {
-    error: ErrorDetail,
+    @"error": ErrorDetail,
 };
