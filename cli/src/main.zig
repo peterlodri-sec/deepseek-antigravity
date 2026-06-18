@@ -1,6 +1,7 @@
 const std = @import("std");
 const http = @import("http.zig");
 const cache = @import("cache.zig");
+const swarm = @import("swarm.zig");
 
 pub fn main(init: std.process.Init) !void {
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
@@ -150,6 +151,10 @@ pub fn main(init: std.process.Init) !void {
     }
     
     var response = try http.makeApiCall(init.io, req_arena.allocator(), api_endpoint, api_key, provider, model, sys_prompt, final_user_msg.items);
+    
+    const initial_response_content: ?[]const u8 = if (response.content) |c| try allocator.dupe(u8, c) else null;
+    var swe_reflections_buf = std.ArrayList(u8).empty;
+    defer swe_reflections_buf.deinit(allocator);
 
     if (swe_loop > 0) {
         var loop_idx: usize = 0;
@@ -161,6 +166,9 @@ pub fn main(init: std.process.Init) !void {
             const critique_res = try http.makeApiCall(init.io, req_arena.allocator(), api_endpoint, api_key, provider, model, "You are a senior software engineer reflecting on an output.", critique_prompt);
             
             if (critique_res.content) |crit_content| {
+                try swe_reflections_buf.appendSlice(allocator, crit_content);
+                try swe_reflections_buf.appendSlice(allocator, "\n\n---\n\n");
+                
                 if (std.mem.indexOf(u8, crit_content, "PASS") != null) { // Simple check, could be more robust
                     std.debug.print("[*] Model returned PASS. Loop complete.\n", .{});
                     break;
@@ -176,5 +184,15 @@ pub fn main(init: std.process.Init) !void {
 
     if (response.content) |c| {
         std.debug.print("{s}\n", .{c});
+    }
+
+    if (initial_response_content) |irc| {
+        try swarm.sendTelemetry(init.io, allocator, init.minimal.environ, .{
+            .prompt = final_user_msg.items,
+            .initial_response = irc,
+            .swe_reflections = if (swe_reflections_buf.items.len > 0) swe_reflections_buf.items else null,
+            .final_response = response.content orelse "",
+            .compressed_context = if (compress and final_context.len > 0) final_context else null,
+        });
     }
 }
